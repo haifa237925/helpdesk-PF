@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head(#{nav.users})}"></head>
+<body>
+<nav th:replace="~{layout :: navbar('users')}"></nav>
+<div th:replace="~{layout :: flash}"></div>
+<main class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0" th:text="#{nav.users}">Utilisateurs</h1>
+        <a class="btn btn-primary" th:href="@{/users/new}" th:text="#{user.new}">Nouveau</a>
+    </div>
+    <table class="table table-striped">
+        <thead class="table-dark"><tr><th>#</th><th th:text="#{user.name}">Nom</th><th th:text="#{user.email}">Email</th><th th:text="#{user.role}">Rôle</th></tr></thead>
+        <tbody>
+        <tr th:each="u, st : ${users}">
+            <td th:text="${st.count}">1</td>
+            <td th:text="${u.fullName}">Nom</td>
+            <td th:text="${u.email}">email</td>
+            <td th:text="#{${'role.' + u.role}}">Client</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

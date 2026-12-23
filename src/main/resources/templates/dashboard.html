@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head(#{nav.dashboard})}"></head>
+<body>
+<nav th:replace="~{layout :: navbar('dashboard')}"></nav>
+<div th:replace="~{layout :: flash}"></div>
+<main class="container my-4">
+    <h1 class="h3 mb-4" th:text="#{nav.dashboard}">Dashboard</h1>
+    <div class="row g-3">
+        <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+            <div class="display-6" th:text="${stats.open()}">0</div><div th:text="#{status.OPEN}">Ouvert</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+            <div class="display-6" th:text="${stats.inProgress()}">0</div><div th:text="#{status.IN_PROGRESS}">En cours</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+            <div class="display-6" th:text="${stats.resolved()}">0</div><div th:text="#{status.RESOLVED}">Résolu</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+            <div class="display-6" th:text="${stats.closed()}">0</div><div th:text="#{status.CLOSED}">Fermé</div></div></div></div>
+    </div>
+    <p class="mt-4">
+        <span th:text="#{dashboard.total}">Total</span> : <strong th:text="${stats.total()}">0</strong> ·
+        <span class="text-danger" th:text="#{ticket.overdue}">En retard</span> : <strong th:text="${stats.overdue()}">0</strong>
+    </p>
+
+    <div class="row g-3">
+        <div class="col-md-4"><div class="card h-100"><div class="card-body text-center">
+            <h2 class="h6">Respect du SLA (tickets actifs)</h2>
+            <div class="display-4" th:classappend="${slaRate >= 80} ? 'text-success' : 'text-danger'"
+                 th:text="${slaRate} + ' %'">100 %</div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card h-100"><div class="card-body">
+            <h2 class="h6">Tickets actifs par priorité</h2>
+            <div class="mb-2" th:each="p : ${priorities}">
+                <small th:text="#{${'priority.' + p}} + ' : ' + ${byPriority.get(p)}">Basse : 0</small>
+                <div class="progress"><div class="progress-bar"
+                     th:style="'width:' + ${activeCount == 0 ? 0 : byPriority.get(p) * 100 / activeCount} + '%'"></div></div>
+            </div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card h-100"><div class="card-body">
+            <h2 class="h6">Charge des agents</h2>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between" th:each="l : ${loads}">
+                    <span th:text="${l.name()}">Agent</span>
+                    <span class="badge bg-dark" th:text="${l.active()}">0</span>
+                </li>
+            </ul>
+        </div></div></div>
+    </div>
+    <div class="card mt-3 border-danger" th:unless="${#lists.isEmpty(lateTickets)}"><div class="card-body">
+        <h2 class="h6 text-danger">Tickets hors délai à traiter</h2>
+        <div th:each="t : ${lateTickets}">
+            <a th:href="@{/tickets/{id}(id=${t.id()})}" th:text="'#' + ${t.id()} + ' ' + ${t.title()}">#1</a>
+        </div>
+    </div></div>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

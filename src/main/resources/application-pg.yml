@@ -1,0 +1,6 @@
+# Démo sur PostgreSQL (tables recréées à chaque démarrage)
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/helpdesk
+    username: helpdesk
+    password: helpdesk

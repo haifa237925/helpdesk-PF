@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head(#{nav.tickets})}"></head>
+<body>
+<nav th:replace="~{layout :: navbar('tickets')}"></nav>
+<div th:replace="~{layout :: flash}"></div>
+<main class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0" th:text="#{nav.tickets}">Tickets</h1>
+        <a class="btn btn-primary" th:if="${currentUser.client or currentUser.admin}"
+           th:href="@{/tickets/new}" th:text="#{nav.new}">Nouveau</a>
+    </div>
+
+    <form method="get" th:action="@{/tickets}" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input type="search" name="q" class="form-control" th:value="${q}" th:placeholder="#{ticket.search}"/>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="" th:text="#{ticket.status}">Statut</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="#{${'status.' + s}}"
+                        th:selected="${s == status}">Statut</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="priority" class="form-select">
+                <option value="" th:text="#{ticket.priority}">Priorité</option>
+                <option th:each="p : ${priorities}" th:value="${p}" th:text="#{${'priority.' + p}}"
+                        th:selected="${p == priority}">Priorité</option>
+            </select>
+        </div>
+        <div class="col-md-2" th:if="${currentUser.staff}">
+            <select name="requesterId" class="form-select">
+                <option value="" th:text="#{ticket.requester}">Demandeur</option>
+                <option th:each="u : ${clients}" th:value="${u.id}" th:text="${u.fullName}"
+                        th:selected="${u.id == selectedRequester}">Client</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="sort" class="form-select" th:aria-label="#{ticket.sort}">
+                <option value="createdAt" th:selected="${sort == 'createdAt'}" th:text="#{sort.createdAt}">Plus récents</option>
+                <option value="dueAt" th:selected="${sort == 'dueAt'}" th:text="#{sort.dueAt}">Échéance</option>
+                <option value="title" th:selected="${sort == 'title'}" th:text="#{sort.title}">Titre</option>
+            </select>
+        </div>
+        <div class="col-auto"><button class="btn btn-outline-secondary" th:text="#{common.filter}">Filtrer</button></div>
+    </form>
+
+    <p class="text-muted small"><span th:text="${result.totalElements()}">0</span> <span th:text="#{page.results}">résultat(s)</span></p>
+
+    <div th:if="${#lists.isEmpty(result.items())}" class="alert alert-info" th:text="#{ticket.empty}">Aucun ticket.</div>
+
+    <table class="table table-hover align-middle" th:unless="${#lists.isEmpty(result.items())}">
+        <thead class="table-dark">
+        <tr>
+            <th>#</th><th th:text="#{ticket.title}">Titre</th><th th:text="#{ticket.priority}">Priorité</th>
+            <th th:text="#{ticket.status}">Statut</th><th th:text="#{ticket.requester}">Demandeur</th>
+            <th th:text="#{ticket.assignee}">Agent</th><th th:text="#{ticket.due}">Échéance</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="t, st : ${result.items()}" th:classappend="${t.overdue()} ? 'table-danger'">
+            <td th:text="${t.id()}">1</td>
+            <td><a th:href="@{/tickets/{id}(id=${t.id()})}" th:text="${t.title()}">Titre</a></td>
+            <td th:text="#{${'priority.' + t.priority()}}">Moyenne</td>
+            <td th:switch="${t.status().name()}">
+                <span th:case="'OPEN'" class="badge bg-primary" th:text="#{status.OPEN}">Ouvert</span>
+                <span th:case="'IN_PROGRESS'" class="badge bg-warning text-dark" th:text="#{status.IN_PROGRESS}">En cours</span>
+                <span th:case="'RESOLVED'" class="badge bg-success" th:text="#{status.RESOLVED}">Résolu</span>
+                <span th:case="*" class="badge bg-secondary" th:text="#{status.CLOSED}">Fermé</span>
+            </td>
+            <td th:text="${t.requesterName()}">Client</td>
+            <td>
+                <span th:if="${t.assigneeName() != null}" th:text="${t.assigneeName()}">Agent</span>
+                <span th:unless="${t.assigneeName() != null}" class="text-muted" th:text="#{ticket.unassigned}">-</span>
+            </td>
+            <td th:text="${#temporals.format(t.dueAt(), 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <nav th:if="${result.totalPages() > 1}" aria-label="pagination">
+        <ul class="pagination">
+            <li class="page-item" th:classappend="${!result.hasPrevious()} ? 'disabled'">
+                <a class="page-link" th:text="#{page.prev}"
+                   th:href="@{/tickets(q=${q},status=${status},priority=${priority},requesterId=${selectedRequester},sort=${sort},page=${result.page() - 1})}">Précédent</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, result.totalPages() - 1)}"
+                th:classappend="${i == result.page()} ? 'active'">
+                <a class="page-link" th:text="${i + 1}"
+                   th:href="@{/tickets(q=${q},status=${status},priority=${priority},requesterId=${selectedRequester},sort=${sort},page=${i})}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${!result.hasNext()} ? 'disabled'">
+                <a class="page-link" th:text="#{page.next}"
+                   th:href="@{/tickets(q=${q},status=${status},priority=${priority},requesterId=${selectedRequester},sort=${sort},page=${result.page() + 1})}">Suivant</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

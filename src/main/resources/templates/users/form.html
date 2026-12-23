@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head(#{user.new})}"></head>
+<body>
+<nav th:replace="~{layout :: navbar('users')}"></nav>
+<main class="container my-4" style="max-width: 600px">
+    <h1 class="h3 mb-4" th:text="#{user.new}">Nouvel utilisateur</h1>
+    <form th:action="@{/users}" th:object="${userForm}" method="post" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="fullName" th:text="#{user.name}">Nom</label>
+            <input id="fullName" type="text" th:field="*{fullName}" class="form-control" th:errorclass="is-invalid"/>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">Erreur</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="email" th:text="#{user.email}">Email</label>
+            <input id="email" type="email" th:field="*{email}" class="form-control" th:errorclass="is-invalid"/>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Erreur</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="password" th:text="#{user.password}">Mot de passe</label>
+            <input id="password" type="password" th:field="*{password}" class="form-control" th:errorclass="is-invalid"/>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Erreur</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="role" th:text="#{user.role}">Rôle</label>
+            <select id="role" th:field="*{role}" class="form-select">
+                <option th:each="r : ${roles}" th:value="${r}" th:text="#{${'role.' + r}}">Client</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary" th:text="#{common.save}">Enregistrer</button>
+        <a class="btn btn-link" th:href="@{/users}" th:text="#{common.cancel}">Annuler</a>
+    </form>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

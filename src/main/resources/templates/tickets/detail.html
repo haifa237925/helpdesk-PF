@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head(${ticket.title()})}"></head>
+<body>
+<nav th:replace="~{layout :: navbar('tickets')}"></nav>
+<div th:replace="~{layout :: flash}"></div>
+<main class="container my-4">
+    <a th:href="@{/tickets}" class="btn btn-sm btn-outline-secondary mb-3">&larr; <span th:text="#{nav.tickets}">Tickets</span></a>
+    <h1 class="h3" th:text="'#' + ${ticket.id()} + ' – ' + ${ticket.title()}">#1 – Titre</h1>
+    <span class="badge bg-danger mb-2" th:if="${ticket.overdue()}" th:text="#{ticket.overdue}">En retard</span>
+
+    <div class="row g-4 mt-1">
+        <div class="col-md-7">
+            <div class="card mb-3"><div class="card-body">
+                <p th:text="${ticket.description()}">Description</p>
+                <dl class="row mb-0">
+                    <dt class="col-4" th:text="#{ticket.priority}">Priorité</dt>
+                    <dd class="col-8" th:text="#{${'priority.' + ticket.priority()}}">Moyenne</dd>
+                    <dt class="col-4" th:text="#{ticket.status}">Statut</dt>
+                    <dd class="col-8" th:text="#{${'status.' + ticket.status()}}">Ouvert</dd>
+                    <dt class="col-4" th:text="#{ticket.requester}">Demandeur</dt>
+                    <dd class="col-8" th:text="${ticket.requesterName()}">Client</dd>
+                    <dt class="col-4" th:text="#{ticket.assignee}">Agent</dt>
+                    <dd class="col-8">
+                        <span th:if="${ticket.assigneeName() != null}" th:text="${ticket.assigneeName()}">Agent</span>
+                        <span th:unless="${ticket.assigneeName() != null}" class="text-muted" th:text="#{ticket.unassigned}">-</span>
+                    </dd>
+                    <dt class="col-4" th:text="#{ticket.due}">Échéance</dt>
+                    <dd class="col-8" th:text="${#temporals.format(ticket.dueAt(), 'dd/MM/yyyy HH:mm')}">date</dd>
+                </dl>
+            </div></div>
+
+            <h2 class="h5" th:text="#{ticket.history}">Historique</h2>
+            <ul class="list-group">
+                <li class="list-group-item" th:each="h : ${ticket.history()}">
+                    <small class="text-muted" th:text="${#temporals.format(h.at(), 'dd/MM HH:mm')}">date</small>
+                    <span th:text="${h.message()}">message</span>
+                </li>
+            </ul>
+
+            <h2 class="h5 mt-4" th:text="#{comment.title}">Commentaires</h2>
+            <p class="text-muted" th:if="${#lists.isEmpty(comments)}" th:text="#{comment.none}">Aucun commentaire.</p>
+            <div class="card mb-2" th:each="c : ${comments}">
+                <div class="card-body py-2">
+                    <small class="text-muted">
+                        <strong th:text="${c.authorName()}">Auteur</strong>
+                        (<span th:text="#{${'role.' + c.authorRole()}}">Rôle</span>)
+                        · <span th:text="${#temporals.format(c.at(), 'dd/MM HH:mm')}">date</span>
+                    </small>
+                    <div th:text="${c.content()}">Message</div>
+                </div>
+            </div>
+            <form th:action="@{/tickets/{id}/comments(id=${ticket.id()})}" method="post" class="mt-2">
+                <textarea name="content" rows="3" maxlength="2000" class="form-control mb-2"
+                          th:placeholder="#{comment.placeholder}" required></textarea>
+                <button class="btn btn-primary btn-sm" th:text="#{comment.add}">Commenter</button>
+            </form>
+        </div>
+
+        <div class="col-md-5">
+            <div th:if="${currentUser.staff}">
+            <div class="card mb-3"><div class="card-body">
+                <h2 class="h6" th:text="#{ticket.assign}">Assigner</h2>
+                <form th:action="@{/tickets/{id}/assign(id=${ticket.id()})}" method="post" class="d-flex gap-2">
+                    <select name="agentId" class="form-select">
+                        <option th:each="a : ${agents}" th:value="${a.id}" th:text="${a.fullName}">Agent</option>
+                    </select>
+                    <button class="btn btn-primary" th:text="#{ticket.assign}">Assigner</button>
+                </form>
+                <form th:if="${ticket.assigneeName() == null and ticket.status().name() == 'OPEN'}"
+                      th:action="@{/tickets/{id}/auto-assign(id=${ticket.id()})}" method="post" class="mt-2">
+                    <button class="btn btn-success btn-sm w-100">Assignation automatique (agent le moins chargé)</button>
+                </form>
+            </div></div>
+
+            <div class="card mb-3"><div class="card-body">
+                <h2 class="h6" th:text="#{ticket.change}">Changer le statut</h2>
+                <p class="text-muted mb-0" th:if="${#sets.isEmpty(ticket.nextStatuses())}">—</p>
+                <form th:each="s : ${ticket.nextStatuses()}" th:action="@{/tickets/{id}/status(id=${ticket.id()})}"
+                      method="post" class="d-inline">
+                    <input type="hidden" name="status" th:value="${s}"/>
+                    <button class="btn btn-outline-dark btn-sm" th:text="#{${'status.' + s}}">Statut</button>
+                </form>
+            </div></div>
+
+            <div class="card"><div class="card-body">
+                <h2 class="h6" th:text="#{ticket.escalate}">Priorité</h2>
+                <form th:action="@{/tickets/{id}/escalate(id=${ticket.id()})}" method="post" class="d-flex gap-2">
+                    <select name="priority" class="form-select">
+                        <option th:each="p : ${priorities}" th:value="${p}" th:text="#{${'priority.' + p}}"
+                                th:selected="${p == ticket.priority()}">Moyenne</option>
+                    </select>
+                    <button class="btn btn-outline-primary" th:text="#{common.save}">OK</button>
+                </form>
+            </div></div>
+            </div>
+
+            <div class="card mb-3"><div class="card-body">
+                <h2 class="h6" th:text="#{attachment.title}">Pièces jointes</h2>
+                <p class="text-muted small mb-2" th:if="${#lists.isEmpty(attachments)}" th:text="#{attachment.none}">Aucune pièce jointe.</p>
+                <ul class="list-unstyled small">
+                    <li th:each="a : ${attachments}">
+                        <a th:href="@{/attachments/{id}(id=${a.id()})}" th:text="${a.fileName()}">fichier.pdf</a>
+                        <span class="text-muted" th:text="'· ' + ${a.uploadedBy()} + ' · ' + ${a.sizeBytes() / 1024} + ' Ko'">info</span>
+                    </li>
+                </ul>
+                <form th:action="@{/tickets/{id}/attachments(id=${ticket.id()})}" method="post"
+                      enctype="multipart/form-data" class="d-flex gap-2">
+                    <input type="file" name="file" class="form-control form-control-sm" required/>
+                    <button class="btn btn-sm btn-primary" th:text="#{attachment.add}">Ajouter</button>
+                </form>
+                <div class="form-text" th:text="#{attachment.hint}">formats</div>
+            </div></div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

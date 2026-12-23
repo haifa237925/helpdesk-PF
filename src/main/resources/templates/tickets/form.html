@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head(#{nav.new})}"></head>
+<body>
+<nav th:replace="~{layout :: navbar('new')}"></nav>
+<main class="container my-4" style="max-width: 720px">
+    <h1 class="h3 mb-4" th:text="#{nav.new}">Nouveau ticket</h1>
+
+    <form th:action="@{/tickets}" th:object="${ticketForm}" method="post" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="title" th:text="#{ticket.title}">Titre</label>
+            <input type="text" id="title" th:field="*{title}" class="form-control" th:errorclass="is-invalid"/>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Erreur</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="description" th:text="#{ticket.description}">Description</label>
+            <textarea id="description" rows="5" th:field="*{description}" class="form-control" th:errorclass="is-invalid"></textarea>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Erreur</div>
+        </div>
+        <div id="advice" class="alert alert-info py-2 d-none">
+            <span id="adviceText"></span>
+            <button type="button" id="adviceApply" class="btn btn-sm btn-primary ms-2">Appliquer</button>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="priority" th:text="#{ticket.priority}">Priorité</label>
+                <select id="priority" th:field="*{priority}" class="form-select" th:errorclass="is-invalid">
+                    <option th:each="p : ${priorities}" th:value="${p}" th:text="#{${'priority.' + p}}">Moyenne</option>
+                </select>
+            </div>
+            <div class="col-md-6 mb-3" th:if="${!currentUser.client}">
+                <label class="form-label" for="requesterId" th:text="#{ticket.requester}">Demandeur</label>
+                <select id="requesterId" th:field="*{requesterId}" class="form-select" th:errorclass="is-invalid">
+                    <option value="">--</option>
+                    <option th:each="u : ${clients}" th:value="${u.id}" th:text="${u.fullName}">Client</option>
+                </select>
+                <div class="invalid-feedback" th:if="${#fields.hasErrors('requesterId')}" th:errors="*{requesterId}">Erreur</div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary" th:text="#{common.save}">Enregistrer</button>
+        <a class="btn btn-link" th:href="@{/tickets}" th:text="#{common.cancel}">Annuler</a>
+    </form>
+</main>
+<script th:inline="javascript">
+    const url = /*[[@{/tickets/suggest-priority}]]*/ '/tickets/suggest-priority';
+    const labels = {LOW: 'Basse', MEDIUM: 'Moyenne', HIGH: 'Haute', CRITICAL: 'Critique'};
+    const byId = id => document.getElementById(id);
+    let timer;
+    function refresh() {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            const text = byId('title').value + ' ' + byId('description').value;
+            const response = await fetch(url + '?text=' + encodeURIComponent(text.slice(0, 500)));
+            if (!response.ok) return;
+            const s = await response.json();
+            byId('advice').classList.toggle('d-none', s.keywords.length === 0);
+            byId('adviceText').textContent = 'Priorité suggérée : ' + labels[s.priority]
+                    + ' (mots détectés : ' + s.keywords.join(', ') + ')';
+            byId('adviceApply').onclick = () => byId('priority').value = s.priority;
+        }, 300);
+    }
+    byId('title').addEventListener('input', refresh);
+    byId('description').addEventListener('input', refresh);
+</script>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>
